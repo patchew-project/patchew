@@ -38,3 +38,84 @@ function copy_to_clipboard(input) {
         }
     }
 }
+
+function init_search_help() {
+    var toggle = $("#search-help");
+    if (!toggle.length) {
+        return;
+    }
+
+    var content = null;
+    var loading = false;
+
+    function hide() {
+        toggle.popover("hide");
+    }
+
+    function show() {
+        var href = toggle.attr("href");
+        if (content !== null) {
+            toggle.popover("show");
+            return;
+        }
+        if (loading) {
+            return;
+        }
+        loading = true;
+        $.get(href, { fragment: 1 }).done(function(html) {
+            content = html;
+            toggle.popover("show");
+        }).fail(function() {
+            window.location.href = href;
+        }).always(function() {
+            loading = false;
+        });
+    }
+
+    toggle.popover({
+        trigger: "manual",
+        animation: false,
+        html: true,
+        placement: "bottom",
+        boundary: "viewport",
+        container: "body",
+        template: '<div class="popover search-help-popover" role="dialog" aria-label="Search help" tabindex="-1">' +
+                  '<div class="arrow"></div><div class="popover-body"></div></div>',
+        content: function() {
+            return content;
+        }
+    });
+
+    toggle.on("click", function(event) {
+        event.preventDefault();
+        if (toggle.attr("aria-expanded") === "true") {
+            hide();
+        } else {
+            show();
+        }
+    }).on("show.bs.popover", function() {
+        toggle.attr("aria-expanded", "true");
+    }).on("shown.bs.popover", function() {
+        var tipId = toggle.attr("aria-describedby");
+        toggle.attr("aria-controls", tipId);
+        $("#" + tipId).focus();
+        $(document).on("keydown.searchHelp", function(event) {
+            if (event.key === "Escape" || event.keyCode === 27) {
+                hide();
+                toggle.focus();
+                event.preventDefault();
+            }
+        }).on("click.searchHelp", function(event) {
+            if (!$(event.target).closest(".search-help-popover, #search-help").length) {
+                hide();
+            }
+        });
+    }).on("hide.bs.popover", function() {
+        toggle.attr("aria-expanded", "false").removeAttr("aria-controls");
+        $(document).off(".searchHelp");
+    });
+}
+
+$(function() {
+    init_search_help();
+});

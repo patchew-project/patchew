@@ -255,12 +255,19 @@ def render_series_list_page(
 def view_search_help(request):
     from markdown import markdown
 
+    search_help_doc = markdown(api.search.SearchEngine.__doc__)
+    if request.GET.get("fragment"):
+        return render(
+            request,
+            "search-help-content.html",
+            {"search_help_doc": search_help_doc},
+        )
     nav_path = prepare_navigate_list("Search help")
     return render_page(
         request,
         "search-help.html",
         navigate_links=nav_path,
-        search_help_doc=markdown(api.search.SearchEngine.__doc__),
+        search_help_doc=search_help_doc,
     )
 
 
